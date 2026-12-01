@@ -1,9 +1,10 @@
 package com.employee.employeeservice.controller;
 
+import com.employee.employeeservice.application.exception.RequestIdConflictException;
 import com.employee.employeeservice.application.service.DeleteEmployeeService;
+import com.employee.employeeservice.application.service.IdempotentCreateEmployeeService;
 import com.employee.employeeservice.application.service.UpdateEmployeeService;
 import com.employee.employeeservice.domain.exception.InvalidEmployeeException;
-import com.employee.employeeservice.infrastructure.idempotency.IdempotentEmployeeCreator;
 import com.employee.employeeservice.dto.CreateEmployeeRequest;
 import com.employee.employeeservice.dto.CreateEmployeesRequest;
 import com.employee.employeeservice.dto.EmployeeCreationResult;
@@ -52,7 +53,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class EmployeeController {
 
-    private final IdempotentEmployeeCreator creator;
+    private final IdempotentCreateEmployeeService creator;
     private final ObjectMapper objectMapper;
     private final Validator validator;
     private final DeleteEmployeeService deleteEmployeeService;
@@ -176,12 +177,13 @@ public class EmployeeController {
         }
 
         try {
-            var outcome = creator.create(request.requestId(), request.toCommand());
+            var outcome = creator.execute(request.requestId(), request.toCommand());
+            EmployeeResponse employee = EmployeeResponse.from(outcome.employee());
             if (outcome.replayed()) {
-                return EmployeeCreationResult.replayed(position, outcome.employee());
+                return EmployeeCreationResult.replayed(position, employee);
             }
-            return EmployeeCreationResult.created(position, outcome.employee());
-        } catch (IdempotentEmployeeCreator.RequestIdConflict exception) {
+            return EmployeeCreationResult.created(position, employee);
+        } catch (RequestIdConflictException exception) {
             return EmployeeCreationResult.conflict(position, exception.getMessage());
         } catch (InvalidEmployeeException exception) {
             return EmployeeCreationResult.invalid(position, exception.getMessage());

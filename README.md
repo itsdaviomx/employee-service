@@ -63,11 +63,11 @@ Arquitectura hexagonal (puertos y adaptadores). El dominio y los casos de uso no
 flowchart LR
     client([Cliente]) --> sec[Spring Security<br/>RequestLoggingFilter]
     sec --> web[Adaptadores web<br/>EmployeeController<br/>EmployeeQueryController<br/>ApiExceptionHandler]
-    web --> app[Casos de uso<br/>Create · Get · List · Search<br/>Update · Delete]
+    web --> app[Casos de uso<br/>Create · Get · List · Search<br/>Update · Delete<br/>Alta idempotente]
     app --> domain[Dominio<br/>Employee]
-    app --> port{{Puerto<br/>EmployeeRepository}}
-    adapter[Adaptador de persistencia<br/>EmployeePersistenceAdapter] -. implementa .-> port
-    adapter --> jpa[Spring Data JPA] --> db[(MySQL 8.4)]
+    app --> port{{Puertos de salida<br/>EmployeeRepository<br/>CreationReceipts<br/>TransactionRunner}}
+    adapter[Adaptadores de infraestructura<br/>EmployeePersistenceAdapter<br/>JdbcCreationReceipts<br/>SpringTransactionRunner] -. implementan .-> port
+    adapter --> jpa[Spring Data JPA y JDBC] --> db[(MySQL 8.4)]
 ```
 
 ```text
@@ -75,14 +75,14 @@ src/main/java/com/employee/employeeservice
 ├── domain/            Employee (inmutable, calcula la edad y valida sus reglas), InvalidEmployeeException
 ├── application/
 │   ├── port/in/       Datos de entrada: CreateEmployeeCommand, UpdateEmployeeCommand y EmployeePage (página solicitada)
-│   ├── port/out/      EmployeeRepository: el puerto que la aplicación necesita
-│   ├── service/       Un servicio por caso de uso
-│   └── exception/     EmployeeNotFoundException, InvalidSearchTermException, InvalidPaginationException
+│   ├── port/out/      EmployeeRepository, CreationReceipts y TransactionRunner: lo que la aplicación necesita del exterior
+│   ├── service/       Un servicio por caso de uso, incluida el alta idempotente
+│   └── exception/     EmployeeNotFoundException, InvalidSearchTermException, InvalidPaginationException, RequestIdConflictException
 ├── controller/        Adaptadores REST y traducción de excepciones a HTTP
 ├── dto/               Contrato JSON (requests, responses y errores)
 ├── infrastructure/
-│   ├── persistence/   Entidad JPA, Spring Data y el adaptador que implementa el puerto
-│   ├── idempotency/   Alta idempotente por requestId
+│   ├── persistence/   Entidad JPA, Spring Data, el adaptador del repositorio y el de transacciones
+│   ├── idempotency/   Recibos de idempotencia en MySQL y su purga
 │   └── logging/       Registro de peticiones con correlation ID
 └── config/            Ensamblado de beans, seguridad, usuarios y OpenAPI
 ```
@@ -96,7 +96,7 @@ src/main/java/com/employee/employeeservice
 - **O (abierto/cerrado):** un caso de uso nuevo es un servicio nuevo y un `@Bean`, sin tocar los existentes.
 - **L (sustitución de Liskov):** cualquier implementación del puerto sirve. Las pruebas de los servicios usan un mock de Mockito en lugar del adaptador JPA.
 - **I (segregación de interfaces):** el puerto expone las operaciones que necesita la aplicación, incluidas las consultas paginadas. `SpringDataEmployeeRepository` queda dentro del adaptador.
-- **D (inversión de dependencias):** los servicios reciben `EmployeeRepository` por constructor. `EmployeeConfiguration` los ensambla, así que no llevan anotaciones de Spring.
+- **D (inversión de dependencias):** los servicios reciben sus puertos (`EmployeeRepository`, `CreationReceipts` y `TransactionRunner`) por constructor. `EmployeeConfiguration` los ensambla, así que no llevan anotaciones de Spring.
 
 ## Requisitos
 
@@ -169,7 +169,7 @@ En bases creadas con la versión anterior, la purga funciona con la tabla existe
 mvn -B verify
 ```
 ```bash
-java -jar target/employee-service-2.0.0.jar
+java -jar target/employee-service-2.0.1.jar
 ```
 
 El servicio queda en `http://localhost:8080`. Desde IntelliJ también se puede ejecutar `EmployeeServiceApplication`, que lee el mismo `.env`.
@@ -314,11 +314,11 @@ npx newman@6.2.1 run docs/postman/employee-service.postman_collection.json \
 mvn -B verify
 ```
 
-Son **132 pruebas** con JUnit 5:
+Son **139 pruebas** con JUnit 5:
 
 | Tipo | Pruebas | Qué cubren | Necesita MySQL |
 |---|---|---|---|
-| Unitarias (JUnit 5 y Mockito) | 43 | Reglas del dominio, servicios de escritura y búsqueda, validación previa a persistir, logging, recibos de idempotencia y usuarios | No |
+| Unitarias (JUnit 5 y Mockito) | 50 | Reglas del dominio, servicios de escritura, búsqueda y alta idempotente, validación previa a persistir, logging, recibos de idempotencia y usuarios | No |
 | Web (`@WebMvcTest`) | 56 | Contrato HTTP de cada endpoint, parámetros de paginación, códigos de estado, validaciones, errores y reglas de seguridad | No |
 | Integración (`@SpringBootTest`, `@DataJpaTest`) | 33 | Flujo completo contra MySQL: alta parcial e idempotente (también con peticiones simultáneas), consultas paginadas, actualización, baja, mapeo JPA, OpenAPI, health checks y HTTP Basic real | Sí |
 
@@ -393,11 +393,8 @@ git log --oneline --graph --first-parent develop
 - **Spring Boot 2.7 sin soporte:** la versión la pide el enunciado. Por eso el escaneo de Trivy solo reporta: una migración a Spring Boot 3 permitiría hacerlo bloqueante.
 - **Siguiente paso de seguridad:** OAuth2 Resource Server con JWT de un proveedor de identidad, para que el servicio no guarde contraseñas. HTTP Basic solo es aceptable detrás de HTTPS.
 - **Siguiente paso del esquema:** migraciones con Flyway, partiendo de los scripts ya versionados.
-- **Simplificaciones de la arquitectura:**
-  - los controladores dependen de los servicios concretos, sin interfaces de puerto de entrada;
-  - `IdempotentEmployeeCreator` reutiliza el DTO de respuesta web para guardar los recibos de idempotencia.
-
-  Son concesiones conscientes para un servicio de este tamaño.
+- **La transacción también es un puerto:** el alta idempotente guarda el recibo y el empleado juntos, o ninguno. El caso de uso lo pide con `TransactionRunner` y la infraestructura lo cumple con el gestor de transacciones de Spring, así que el núcleo sigue sin depender de Spring.
+- **Simplificación de la arquitectura:** los controladores dependen de los servicios concretos, sin interfaces de puerto de entrada. Es una concesión consciente para un servicio de este tamaño.
 
 ## Evidencias
 
