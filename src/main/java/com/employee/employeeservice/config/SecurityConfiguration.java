@@ -1,5 +1,6 @@
 package com.employee.employeeservice.config;
 
+import com.employee.employeeservice.controller.EmployeeRoutes;
 import com.employee.employeeservice.dto.ErrorResponse;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.context.annotation.Bean;
@@ -25,6 +26,7 @@ public class SecurityConfiguration {
     public static final String READER = "READER";
 
     private static final String REALM_HEADER = "Basic realm=\"employee-service\"";
+    private static final String EMPLOYEE_PATHS = EmployeeRoutes.V1 + "/**";
     private static final String[] PUBLIC_PATHS = {
             "/actuator/health", "/actuator/health/**",
             "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**"
@@ -48,8 +50,8 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .antMatchers(PUBLIC_PATHS).permitAll()
-                        .mvcMatchers(HttpMethod.GET, "/employees/**").hasAnyRole(READER, ADMIN)
-                        .mvcMatchers("/employees/**").hasRole(ADMIN)
+                        .mvcMatchers(HttpMethod.GET, EMPLOYEE_PATHS).hasAnyRole(READER, ADMIN)
+                        .mvcMatchers(EMPLOYEE_PATHS).hasRole(ADMIN)
                         .anyRequest().authenticated())
                 .httpBasic(basic -> basic.authenticationEntryPoint(unauthorized))
                 .exceptionHandling(exceptions -> exceptions

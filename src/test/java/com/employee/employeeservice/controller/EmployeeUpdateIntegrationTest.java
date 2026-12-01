@@ -66,7 +66,7 @@ class EmployeeUpdateIntegrationTest extends EmployeeBatchHttpSupport {
     @Test
     void shouldReturnNotFoundForADeletedEmployee() throws Exception {
         long id = createAna();
-        mvc.perform(delete("/employees/{id}", id)).andExpect(status().isNoContent());
+        mvc.perform(delete("/v1/employees/{id}", id)).andExpect(status().isNoContent());
 
         update(id, "{\"firstName\": \"Eva\"}")
                 .andExpect(status().isNotFound())
@@ -103,14 +103,14 @@ class EmployeeUpdateIntegrationTest extends EmployeeBatchHttpSupport {
     }
 
     private JsonNode fetch(long id) throws Exception {
-        String body = mvc.perform(get("/employees/{id}", id))
+        String body = mvc.perform(get("/v1/employees/{id}", id))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(body);
     }
 
     private ResultActions update(long id, String body) throws Exception {
-        return mvc.perform(put("/employees/{id}", id)
+        return mvc.perform(put("/v1/employees/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }

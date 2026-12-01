@@ -40,22 +40,22 @@ class EmployeeSearchIntegrationTest extends EmployeeBatchHttpSupport {
         JsonNode created = submit(201, employee(job), employee("Unrelated"),
                 employee("Ana").put("middleName", job).put("active", false), employee(job));
 
-        mvc.perform(get("/employees/search").param("name", " " + job + " ").param("size", "2"))
+        mvc.perform(get("/v1/employees/search").param("name", " " + job + " ").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].id").value(equalTo(idAt(created, 0)), Long.class))
                 .andExpect(jsonPath("$[1].id").value(equalTo(idAt(created, 2)), Long.class));
-        mvc.perform(get("/employees/search").param("name", job).param("page", "1").param("size", "2"))
+        mvc.perform(get("/v1/employees/search").param("name", job).param("page", "1").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(equalTo(idAt(created, 3)), Long.class));
-        mvc.perform(get("/employees/search").param("name", job).param("page", "2").param("size", "2"))
+        mvc.perform(get("/v1/employees/search").param("name", job).param("page", "2").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
 
     private List<Long> searchIds(String name) throws Exception {
-        String response = mvc.perform(get("/employees/search").param("name", name))
+        String response = mvc.perform(get("/v1/employees/search").param("name", name))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 

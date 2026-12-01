@@ -36,7 +36,7 @@ class EmployeeDeleteWebTest {
 
     @Test
     void shouldReturnNoContentAfterDeleting() throws Exception {
-        mvc.perform(delete("/employees/{id}", 7))
+        mvc.perform(delete("/v1/employees/{id}", 7))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
@@ -47,7 +47,7 @@ class EmployeeDeleteWebTest {
     void shouldReturnNotFoundWhenTheEmployeeDoesNotExist() throws Exception {
         doThrow(new EmployeeNotFoundException(7)).when(deleteEmployeeService).execute(7L);
 
-        mvc.perform(delete("/employees/{id}", 7))
+        mvc.perform(delete("/v1/employees/{id}", 7))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("EMPLOYEE_NOT_FOUND"))
                 .andExpect(jsonPath("$.message").value("Employee with ID 7 was not found"));

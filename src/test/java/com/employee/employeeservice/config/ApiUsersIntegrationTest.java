@@ -40,20 +40,20 @@ class ApiUsersIntegrationTest {
 
     @Test
     void shouldAuthenticateTheReaderAndLetItRead() throws Exception {
-        mvc.perform(get("/employees").with(httpBasic(readerUsername, readerPassword)))
+        mvc.perform(get("/v1/employees").with(httpBasic(readerUsername, readerPassword)))
                 .andExpect(status().isOk());
     }
 
     @Test
     void shouldRejectAWrongPassword() throws Exception {
-        mvc.perform(get("/employees").with(httpBasic(readerUsername, readerPassword + "-wrong")))
+        mvc.perform(get("/v1/employees").with(httpBasic(readerUsername, readerPassword + "-wrong")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error").value("UNAUTHORIZED"));
     }
 
     @Test
     void shouldForbidTheReaderFromCreating() throws Exception {
-        mvc.perform(post("/employees").with(httpBasic(readerUsername, readerPassword))
+        mvc.perform(post("/v1/employees").with(httpBasic(readerUsername, readerPassword))
                         .contentType(MediaType.APPLICATION_JSON).content(EMPTY_BATCH))
                 .andExpect(status().isForbidden());
     }
@@ -61,7 +61,7 @@ class ApiUsersIntegrationTest {
     // An empty batch reaches validation without creating data, which proves the admin passed security.
     @Test
     void shouldLetTheAdminReachTheEndpoint() throws Exception {
-        mvc.perform(post("/employees").with(httpBasic(adminUsername, adminPassword))
+        mvc.perform(post("/v1/employees").with(httpBasic(adminUsername, adminPassword))
                         .contentType(MediaType.APPLICATION_JSON).content(EMPTY_BATCH))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("VALIDATION_FAILED"));

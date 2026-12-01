@@ -28,7 +28,7 @@ class RequestLoggingFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<String> seenDuringRequest = new AtomicReference<>();
 
-        filter.doFilter(new MockHttpServletRequest("GET", "/employees"), response,
+        filter.doFilter(new MockHttpServletRequest("GET", "/v1/employees"), response,
                 (req, res) -> seenDuringRequest.set(MDC.get(RequestLoggingFilter.CORRELATION_ID_KEY)));
 
         String correlationId = response.getHeader(RequestLoggingFilter.CORRELATION_ID_HEADER);
@@ -39,7 +39,7 @@ class RequestLoggingFilterTest {
 
     @Test
     void shouldReuseAValidCorrelationIdSentByTheClient() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/employees");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/employees");
         request.addHeader(RequestLoggingFilter.CORRELATION_ID_HEADER, "order-123");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -50,7 +50,7 @@ class RequestLoggingFilterTest {
 
     @Test
     void shouldReplaceAnInvalidCorrelationId() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/employees");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/employees");
         request.addHeader(RequestLoggingFilter.CORRELATION_ID_HEADER, "bad id\r\nINJECTED");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -61,7 +61,7 @@ class RequestLoggingFilterTest {
 
     @Test
     void shouldLogTheRequestAndMaskSensitiveHeaders(CapturedOutput output) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/employees");
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/v1/employees");
         request.addHeader("Accept", "application/json");
         request.addHeader("Authorization", "Bearer secret-token");
         request.addHeader("Cookie", "SESSION=abc123");
@@ -71,7 +71,7 @@ class RequestLoggingFilterTest {
                 (req, res) -> ((HttpServletResponse) res).setStatus(201));
 
         assertThat(output)
-                .contains("HTTP POST /employees -> 201 in ")
+                .contains("HTTP POST /v1/employees -> 201 in ")
                 .contains("Accept=application/json")
                 .contains("Authorization=***")
                 .contains("Cookie=***")
@@ -83,7 +83,7 @@ class RequestLoggingFilterTest {
 
     @Test
     void shouldNeutralizeLineBreaksInHeaders(CapturedOutput output) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/employees");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/employees");
         request.addHeader("Accept", "text/plain\r\nFAKE ENTRY");
 
         filter.doFilter(request, new MockHttpServletResponse(), OK);
@@ -95,14 +95,14 @@ class RequestLoggingFilterTest {
 
     @Test
     void shouldLeaveTheQueryStringOutOfTheLog(CapturedOutput output) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/employees/search");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/employees/search");
         request.setQueryString("name=ana");
         request.addParameter("name", "ana");
 
         filter.doFilter(request, new MockHttpServletResponse(), OK);
 
         assertThat(output)
-                .contains("HTTP GET /employees/search -> 200")
+                .contains("HTTP GET /v1/employees/search -> 200")
                 .doesNotContain("name=ana");
     }
 
@@ -113,10 +113,10 @@ class RequestLoggingFilterTest {
         };
 
         assertThatThrownBy(() -> filter.doFilter(
-                new MockHttpServletRequest("GET", "/employees"), new MockHttpServletResponse(), failing))
+                new MockHttpServletRequest("GET", "/v1/employees"), new MockHttpServletResponse(), failing))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(output).contains("HTTP GET /employees -> 500 in ");
+        assertThat(output).contains("HTTP GET /v1/employees -> 500 in ");
         assertThat(MDC.get(RequestLoggingFilter.CORRELATION_ID_KEY)).isNull();
     }
 

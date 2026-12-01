@@ -17,12 +17,12 @@ class EmployeeDeleteIntegrationTest extends EmployeeBatchHttpSupport {
         long anaId = idAt(created, 0);
         long evaId = idAt(created, 1);
 
-        mvc.perform(delete("/employees/{id}", anaId))
+        mvc.perform(delete("/v1/employees/{id}", anaId))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(get("/employees/{id}", anaId))
+        mvc.perform(get("/v1/employees/{id}", anaId))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/employees/{id}", evaId))
+        mvc.perform(get("/v1/employees/{id}", evaId))
                 .andExpect(status().isOk());
         assertThat(employeeCount()).isEqualTo(1);
     }
@@ -31,10 +31,10 @@ class EmployeeDeleteIntegrationTest extends EmployeeBatchHttpSupport {
     void shouldReturnNotFoundWhenDeletingTheSameEmployeeTwice() throws Exception {
         long id = idAt(submit(201, employee("Ana")), 0);
 
-        mvc.perform(delete("/employees/{id}", id))
+        mvc.perform(delete("/v1/employees/{id}", id))
                 .andExpect(status().isNoContent());
 
-        mvc.perform(delete("/employees/{id}", id))
+        mvc.perform(delete("/v1/employees/{id}", id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("EMPLOYEE_NOT_FOUND"));
         assertThat(employeeCount()).isZero();

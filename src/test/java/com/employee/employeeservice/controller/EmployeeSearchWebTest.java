@@ -48,7 +48,7 @@ class EmployeeSearchWebTest {
         );
         when(searchEmployeesService.execute("ana")).thenReturn(List.of(ana));
 
-        mvc.perform(get("/employees/search").param("name", "ana"))
+        mvc.perform(get("/v1/employees/search").param("name", "ana"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(7))
@@ -60,14 +60,14 @@ class EmployeeSearchWebTest {
     void shouldReturnAnEmptyArrayWhenNothingMatches() throws Exception {
         when(searchEmployeesService.execute("zz")).thenReturn(List.of());
 
-        mvc.perform(get("/employees/search").param("name", "zz"))
+        mvc.perform(get("/v1/employees/search").param("name", "zz"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]", true));
     }
 
     @Test
     void shouldReturnBadRequestWhenTheNameParameterIsMissing() throws Exception {
-        mvc.perform(get("/employees/search"))
+        mvc.perform(get("/v1/employees/search"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("MISSING_PARAMETER"));
 
@@ -79,7 +79,7 @@ class EmployeeSearchWebTest {
         when(searchEmployeesService.execute(" "))
                 .thenThrow(new InvalidSearchTermException("Search name must not be blank"));
 
-        mvc.perform(get("/employees/search").param("name", " "))
+        mvc.perform(get("/v1/employees/search").param("name", " "))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_SEARCH_TERM"))
                 .andExpect(jsonPath("$.message").value("Search name must not be blank"));

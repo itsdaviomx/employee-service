@@ -96,10 +96,10 @@ class EmployeeInputWebTest {
     void rejectsUnacceptableResponseMediaBeforeEitherWrite() throws Exception {
         var batch = json.createObjectNode();
         batch.putArray("employees").add(employee());
-        mvc.perform(post("/employees").accept("text/csv").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/v1/employees").accept("text/csv").contentType(MediaType.APPLICATION_JSON)
                         .content(json.writeValueAsBytes(batch)))
                 .andExpect(status().isNotAcceptable());
-        mvc.perform(put("/employees/7").accept("text/csv").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/v1/employees/7").accept("text/csv").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"active\":false}"))
                 .andExpect(status().isNotAcceptable());
         verifyNoInteractions(creator, updateService);
@@ -123,7 +123,7 @@ class EmployeeInputWebTest {
     @ParameterizedTest
     @ValueSource(strings = {"{\"active\":false} {\"active\":true}", "{\"fristName\":\"Eva\"}"})
     void rejectsInvalidUpdateDocumentsBeforeSaving(String body) throws Exception {
-        mvc.perform(put("/employees/7").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(put("/v1/employees/7").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("MALFORMED_REQUEST"));
         verifyNoInteractions(updateService);
@@ -140,12 +140,12 @@ class EmployeeInputWebTest {
         for (ObjectNode item : employees) {
             items.add(item);
         }
-        return mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(post("/v1/employees").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(batch)));
     }
 
     private ResultActions update(ObjectNode fields) throws Exception {
-        return mvc.perform(put("/employees/7").contentType(MediaType.APPLICATION_JSON)
+        return mvc.perform(put("/v1/employees/7").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsBytes(fields)));
     }
 }

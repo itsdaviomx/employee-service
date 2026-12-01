@@ -40,7 +40,7 @@ abstract class EmployeeBatchHttpSupport {
         for (ObjectNode item : items) {
             array.add(item);
         }
-        String result = mvc.perform(post("/employees").contentType("application/json")
+        String result = mvc.perform(post("/v1/employees").contentType("application/json")
                         .content(json.writeValueAsBytes(batch)))
                 .andExpect(status().is(expectedStatus)).andReturn().getResponse().getContentAsString();
         return json.readTree(result);
