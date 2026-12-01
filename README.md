@@ -312,12 +312,12 @@ npx newman@6.2.1 run docs/postman/employee-service.postman_collection.json \
 mvn -B verify
 ```
 
-Son **128 pruebas** con JUnit 5:
+Son **131 pruebas** con JUnit 5:
 
 | Tipo | Pruebas | Qué cubren | Necesita MySQL |
 |---|---|---|---|
 | Unitarias (JUnit 5 y Mockito) | 43 | Reglas del dominio, servicios de escritura y búsqueda, validación previa a persistir, logging, recibos de idempotencia y usuarios | No |
-| Web (`@WebMvcTest`) | 53 | Contrato HTTP de cada endpoint, parámetros de paginación, códigos de estado, validaciones, errores y reglas de seguridad | No |
+| Web (`@WebMvcTest`) | 56 | Contrato HTTP de cada endpoint, parámetros de paginación, códigos de estado, validaciones, errores y reglas de seguridad | No |
 | Integración (`@SpringBootTest`, `@DataJpaTest`) | 32 | Flujo completo contra MySQL: alta parcial e idempotente (también con peticiones simultáneas), consultas paginadas, actualización, baja, mapeo JPA, OpenAPI, health checks y HTTP Basic real | Sí |
 
 Las pruebas de integración usan una marca única en `jobTitle` y borran sus datos al terminar, así que pueden correr contra la base de desarrollo. En CI corren contra un MySQL desechable con `JPA_DDL_AUTO=validate`.

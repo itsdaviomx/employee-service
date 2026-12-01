@@ -59,14 +59,27 @@ class EmployeeListWebTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"page,-1", "size,0", "size,101", "page,1.5", "size,''", "page,2147483647"})
-    void shouldRejectInvalidPaginationBeforeQueryingEitherEndpoint(String field, String value) throws Exception {
+    @CsvSource({
+            "page,-1,Page must be zero or greater",
+            "size,0,Size must be between 1 and 100",
+            "size,101,Size must be between 1 and 100",
+            "page,1.5,Page must be a whole number",
+            "size,'',Size must be a whole number",
+            "page,2147483647,Requested page offset is too large",
+            "page,99999999999,Requested page offset is too large",
+            "page,-99999999999,Page must be zero or greater",
+            "size,99999999999,Size must be between 1 and 100"
+    })
+    void shouldRejectInvalidPaginationBeforeQueryingEitherEndpoint(String field, String value, String message)
+            throws Exception {
         mvc.perform(get("/employees").param(field, value))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"));
+                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
+                .andExpect(jsonPath("$.message").value(message));
         mvc.perform(get("/employees/search").param("name", "ana").param(field, value))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"));
+                .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
+                .andExpect(jsonPath("$.message").value(message));
         verifyNoInteractions(listEmployeesService, searchEmployeesService);
     }
 }

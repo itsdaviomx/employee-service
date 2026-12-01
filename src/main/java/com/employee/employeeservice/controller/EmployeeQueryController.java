@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigInteger;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class EmployeeQueryController {
 
+    private static final BigInteger INT_MIN = BigInteger.valueOf(Integer.MIN_VALUE);
+    private static final BigInteger INT_MAX = BigInteger.valueOf(Integer.MAX_VALUE);
     private static final String PAGE_DESCRIPTION = "Zero-based page number. Defaults to 0 when only size is supplied.";
     private static final String SIZE_DESCRIPTION = "Employees per page. Defaults to " + EmployeePage.DEFAULT_SIZE
             + " when only page is supplied.";
@@ -101,18 +104,20 @@ public class EmployeeQueryController {
         if (page == null && size == null) {
             return Optional.empty();
         }
-        return Optional.of(new EmployeePage(integerOrDefault("page", page, 0),
-                integerOrDefault("size", size, EmployeePage.DEFAULT_SIZE)));
+        return Optional.of(new EmployeePage(integerOrDefault("Page", page, 0),
+                integerOrDefault("Size", size, EmployeePage.DEFAULT_SIZE)));
     }
 
-    private static int integerOrDefault(String name, String value, int fallback) {
+    // A whole number outside the int range is clamped, so EmployeePage reports the rule it breaks
+    // (for example "Size must be between 1 and 100") instead of a misleading "not a number".
+    private static int integerOrDefault(String label, String value, int fallback) {
         if (value == null) {
             return fallback;
         }
         try {
-            return Integer.parseInt(value);
+            return new BigInteger(value).max(INT_MIN).min(INT_MAX).intValue();
         } catch (NumberFormatException ex) {
-            throw new InvalidPaginationException(name + " must be an integer");
+            throw new InvalidPaginationException(label + " must be a whole number");
         }
     }
 }
