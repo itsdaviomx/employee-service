@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "6f3c2a7e-1d4b-4c8e-9a51-2b7d0e9f4c13",
     "name": "Employee Service",
-    "description": "Exercises every endpoint of the employee service, including validation and error cases.\n\nRun the whole collection in order (Collection Runner or Newman): requests save the created IDs for the next ones and the last folder deletes everything the run created.\n\nRequests authenticate with HTTP Basic as the admin unless they say otherwise. Set adminPassword and readerPassword before running (Postman variables or Newman --env-var); they are not stored here.\n\nChange baseUrl if the service is not on http://localhost:8080.",
+    "description": "Exercises every endpoint of the v1 employee API, including validation and error cases.\n\nRun the whole collection in order (Collection Runner or Newman): requests save the created IDs for the next ones and the last folder deletes everything the run created.\n\nRequests authenticate with HTTP Basic as the admin unless they say otherwise. Set adminPassword and readerPassword before running (Postman variables or Newman --env-var); they are not stored here.\n\nChange baseUrl if the service is not on http://localhost:8080.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -92,7 +92,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees",
+            "url": "{{baseUrl}}/v1/employees",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"employees\": [\n    {\n      \"firstName\": \"Ana\",\n      \"middleName\": \"Maria\",\n      \"paternalLastName\": \"Postman\",\n      \"maternalLastName\": \"Lopez\",\n      \"sex\": \"F\",\n      \"birthDate\": \"14-03-1995\",\n      \"jobTitle\": \"Developer\",\n      \"active\": true,\n      \"requestId\": \"{{requestId}}\"\n    },\n    {\n      \"firstName\": \"Eva\",\n      \"middleName\": \"Maria\",\n      \"paternalLastName\": \"Postman\",\n      \"maternalLastName\": \"Lopez\",\n      \"sex\": \"F\",\n      \"birthDate\": \"14-03-1995\",\n      \"jobTitle\": \"Developer\",\n      \"active\": false\n    }\n  ]\n}",
@@ -129,7 +129,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees",
+            "url": "{{baseUrl}}/v1/employees",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"employees\": [\n    {\n      \"firstName\": \"Ana\",\n      \"middleName\": \"Maria\",\n      \"paternalLastName\": \"Postman\",\n      \"maternalLastName\": \"Lopez\",\n      \"sex\": \"F\",\n      \"birthDate\": \"14-03-1995\",\n      \"jobTitle\": \"Developer\",\n      \"active\": true,\n      \"requestId\": \"{{requestId}}\"\n    }\n  ]\n}",
@@ -167,7 +167,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees",
+            "url": "{{baseUrl}}/v1/employees",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"employees\": [\n    {\n      \"firstName\": \"Luis\",\n      \"middleName\": \"Maria\",\n      \"paternalLastName\": \"Postman\",\n      \"maternalLastName\": \"Lopez\",\n      \"sex\": \"F\",\n      \"birthDate\": \"14-03-1995\",\n      \"jobTitle\": \"Developer\",\n      \"active\": true\n    },\n    {\n      \"firstName\": \"Mia\",\n      \"middleName\": \"Maria\",\n      \"paternalLastName\": \"Postman\",\n      \"maternalLastName\": \"Lopez\",\n      \"sex\": \"F\",\n      \"birthDate\": \"14-03-1995\",\n      \"jobTitle\": \"Developer\",\n      \"active\": true,\n      \"age\": 1\n    }\n  ]\n}",
@@ -202,7 +202,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees",
+            "url": "{{baseUrl}}/v1/employees",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"employees\": []\n}",
@@ -240,7 +240,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees"
+            "url": "{{baseUrl}}/v1/employees"
           }
         },
         {
@@ -260,7 +260,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees?page=0&size=1",
+            "url": "{{baseUrl}}/v1/employees?page=0&size=1",
             "description": "The first page with size 1. The run created employees, so the page is never empty."
           }
         },
@@ -281,7 +281,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees?size=101",
+            "url": "{{baseUrl}}/v1/employees?size=101",
             "description": "The page size must be between 1 and 100."
           }
         },
@@ -305,7 +305,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{employeeId}}"
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}"
           }
         },
         {
@@ -325,7 +325,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/abc"
+            "url": "{{baseUrl}}/v1/employees/abc"
           }
         },
         {
@@ -346,7 +346,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/search?name=POSTM",
+            "url": "{{baseUrl}}/v1/employees/search?name=POSTM",
             "description": "Matches 'Postman' in the paternal last name, ignoring case."
           }
         },
@@ -367,7 +367,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/search?name=POSTM&page=100000&size=100",
+            "url": "{{baseUrl}}/v1/employees/search?name=POSTM&page=100000&size=100",
             "description": "Pagination applies after the name filter, so a page past the matches returns an empty array."
           }
         },
@@ -388,7 +388,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/search?name=%20%20"
+            "url": "{{baseUrl}}/v1/employees/search?name=%20%20"
           }
         },
         {
@@ -408,7 +408,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/search"
+            "url": "{{baseUrl}}/v1/employees/search"
           }
         }
       ]
@@ -443,7 +443,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees/{{employeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"jobTitle\": \"Architect\",\n  \"active\": false\n}",
@@ -477,7 +477,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees/{{employeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"firstName\": \"  \"\n}",
@@ -511,7 +511,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees/{{employeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"birthDate\": \"1995-03-14\"\n}",
@@ -545,7 +545,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees/{{employeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"age\": 1\n}",
@@ -580,7 +580,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees",
+            "url": "{{baseUrl}}/v1/employees",
             "auth": {
               "type": "noauth"
             }
@@ -603,7 +603,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees",
+            "url": "{{baseUrl}}/v1/employees",
             "auth": {
               "type": "basic",
               "basic": [
@@ -637,7 +637,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{employeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}",
             "auth": {
               "type": "basic",
               "basic": [
@@ -672,7 +672,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{employeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}",
             "auth": {
               "type": "basic",
               "basic": [
@@ -716,7 +716,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{employeeId}}"
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}"
           }
         },
         {
@@ -736,7 +736,7 @@
           "request": {
             "method": "GET",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{deletedEmployeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{deletedEmployeeId}}",
             "description": "Uses the ID created and then deleted by this collection run."
           }
         },
@@ -762,7 +762,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/employees/{{deletedEmployeeId}}",
+            "url": "{{baseUrl}}/v1/employees/{{deletedEmployeeId}}",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"jobTitle\": \"Architect\"\n}",
@@ -792,7 +792,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{employeeId}}"
+            "url": "{{baseUrl}}/v1/employees/{{employeeId}}"
           }
         },
         {
@@ -811,7 +811,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{secondEmployeeId}}"
+            "url": "{{baseUrl}}/v1/employees/{{secondEmployeeId}}"
           }
         },
         {
@@ -830,7 +830,7 @@
           "request": {
             "method": "DELETE",
             "header": [],
-            "url": "{{baseUrl}}/employees/{{partialEmployeeId}}"
+            "url": "{{baseUrl}}/v1/employees/{{partialEmployeeId}}"
           }
         }
       ]

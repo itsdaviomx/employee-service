@@ -53,7 +53,7 @@ class ApiErrorWebTest {
 
     @Test
     void shouldReportAnInvalidPathParameterWithoutEchoingIt() throws Exception {
-        mvc.perform(get("/employees/{id}", "abc"))
+        mvc.perform(get("/v1/employees/{id}", "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
                 .andExpect(jsonPath("$.message").value("Parameter 'id' has an invalid value"));
@@ -63,7 +63,7 @@ class ApiErrorWebTest {
 
     @Test
     void shouldReportBeanValidationErrorsByField() throws Exception {
-        mvc.perform(post("/employees")
+        mvc.perform(post("/v1/employees")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"employees\": []}"))
                 .andExpect(status().isBadRequest())
@@ -75,7 +75,7 @@ class ApiErrorWebTest {
 
     @Test
     void shouldReportAMalformedBody() throws Exception {
-        mvc.perform(post("/employees")
+        mvc.perform(post("/v1/employees")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{"))
                 .andExpect(status().isBadRequest())
@@ -86,7 +86,7 @@ class ApiErrorWebTest {
 
     @Test
     void shouldReportAnUnsupportedMethodAndListTheAllowedOnes() throws Exception {
-        mvc.perform(delete("/employees"))
+        mvc.perform(delete("/v1/employees"))
                 .andExpect(status().isMethodNotAllowed())
                 .andExpect(header().string("Allow", containsString("GET")))
                 .andExpect(jsonPath("$.error").value("METHOD_NOT_ALLOWED"));
@@ -94,7 +94,7 @@ class ApiErrorWebTest {
 
     @Test
     void shouldReportAnUnsupportedMediaTypeAndListTheAcceptedOnes() throws Exception {
-        mvc.perform(post("/employees")
+        mvc.perform(post("/v1/employees")
                         .contentType(MediaType.TEXT_PLAIN)
                         .content("Ana"))
                 .andExpect(status().isUnsupportedMediaType())
@@ -116,7 +116,7 @@ class ApiErrorWebTest {
         when(getEmployeeService.execute(7L))
                 .thenThrow(new IllegalStateException("jdbc:mysql://db:3306 password=secret"));
 
-        mvc.perform(get("/employees/{id}", 7))
+        mvc.perform(get("/v1/employees/{id}", 7))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.error").value("INTERNAL_ERROR"))
                 .andExpect(content().string(not(containsString("secret"))))

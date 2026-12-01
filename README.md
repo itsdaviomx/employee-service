@@ -24,14 +24,16 @@ Microservicio REST para gestionar empleados: alta individual o por lotes, consul
 
 ## Endpoints
 
+Todas las rutas de la API llevan el prefijo `/v1`, que identifica la versión mayor del contrato HTTP. Son las rutas del enunciado con ese prefijo: por ejemplo, `GET /employees` es `GET /v1/employees`.
+
 | Método | Ruta | Descripción | Rol | Respuestas |
 |---|---|---|---|---|
-| `GET` | `/employees` | Lista de empleados activos e inactivos, ordenados por ID, con paginación opcional | `READER` o `ADMIN` | `200`, `400` |
-| `GET` | `/employees/{id}` | Detalle de un empleado | `READER` o `ADMIN` | `200`, `400`, `404` |
-| `GET` | `/employees/search?name={name}` | Búsqueda parcial en los cuatro campos de nombre, sin distinguir mayúsculas, con paginación opcional | `READER` o `ADMIN` | `200`, `400` |
-| `POST` | `/employees` | Alta de uno o varios empleados en una misma petición | `ADMIN` | `201`, `200`, `400`, `406`, `413`, `503` |
-| `PUT` | `/employees/{id}` | Actualiza todos o algunos campos | `ADMIN` | `200`, `400`, `404`, `406`, `409` |
-| `DELETE` | `/employees/{id}` | Elimina un empleado | `ADMIN` | `204`, `400`, `404`, `409` |
+| `GET` | `/v1/employees` | Lista de empleados activos e inactivos, ordenados por ID, con paginación opcional | `READER` o `ADMIN` | `200`, `400` |
+| `GET` | `/v1/employees/{id}` | Detalle de un empleado | `READER` o `ADMIN` | `200`, `400`, `404` |
+| `GET` | `/v1/employees/search?name={name}` | Búsqueda parcial en los cuatro campos de nombre, sin distinguir mayúsculas, con paginación opcional | `READER` o `ADMIN` | `200`, `400` |
+| `POST` | `/v1/employees` | Alta de uno o varios empleados en una misma petición | `ADMIN` | `201`, `200`, `400`, `406`, `413`, `503` |
+| `PUT` | `/v1/employees/{id}` | Actualiza todos o algunos campos | `ADMIN` | `200`, `400`, `404`, `406`, `409` |
+| `DELETE` | `/v1/employees/{id}` | Elimina un empleado | `ADMIN` | `204`, `400`, `404`, `409` |
 
 Además: `/actuator/health`, `/actuator/health/liveness` y `/actuator/health/readiness` (públicos), Swagger UI en `/swagger-ui.html` y el contrato OpenAPI en `/v3/api-docs`.
 
@@ -147,7 +149,7 @@ SELECT id FROM employees
 WHERE first_name IS NULL OR paternal_last_name IS NULL OR sex IS NULL OR job_title IS NULL;
 ```
 
-Completa los datos de esos empleados por ID mediante `PUT /employees/{id}`. Cuando la consulta devuelva cero filas y el servicio actualizado gestione las escrituras, aplica:
+Completa los datos de esos empleados por ID mediante `PUT /v1/employees/{id}`. Cuando la consulta devuelva cero filas y el servicio actualizado gestione las escrituras, aplica:
 
 ```sql
 ALTER TABLE employees
@@ -167,7 +169,7 @@ En bases creadas con la versión anterior, la purga funciona con la tabla existe
 mvn -B verify
 ```
 ```bash
-java -jar target/employee-service-1.1.0.jar
+java -jar target/employee-service-2.0.0.jar
 ```
 
 El servicio queda en `http://localhost:8080`. Desde IntelliJ también se puede ejecutar `EmployeeServiceApplication`, que lee el mismo `.env`.
@@ -199,7 +201,7 @@ docker compose down
 
 ## Uso de la API
 
-Todas las peticiones a `/employees` usan HTTP Basic. Para estos ejemplos, carga tu `.env` en la terminal:
+Todas las peticiones a `/v1/employees` usan HTTP Basic. Para estos ejemplos, carga tu `.env` en la terminal:
 
 ```bash
 set -a; . ./.env; set +a
@@ -210,7 +212,7 @@ set -a; . ./.env; set +a
 ```bash
 curl -i -u "$API_ADMIN_USER:$API_ADMIN_PASSWORD" -H 'Content-Type: application/json' \
   -d '{"employees":[{"requestId":"0bf9286e-5898-4d13-af0b-ed441ef1d4e2","firstName":"Ana","middleName":"Maria","paternalLastName":"Garcia","maternalLastName":"Lopez","sex":"F","birthDate":"14-03-1995","jobTitle":"Developer","active":true},{"firstName":"Eva","paternalLastName":"Ruiz","sex":"F","birthDate":"02-11-1990","jobTitle":"Analyst","active":false}]}' \
-  http://localhost:8080/employees
+  http://localhost:8080/v1/employees
 ```
 
 Se admiten de 1 a 100 empleados y hasta 1 MiB (1 048 576 bytes) de JSON por petición. Un lote mayor se rechaza completo antes de procesar empleados. Dentro de esos límites, cada elemento se valida y se guarda por separado. La respuesta informa el resultado de cada uno, en el orden en que llegaron:
@@ -234,20 +236,20 @@ ID=27
 **Consultas:**
 
 ```bash
-curl -i -u "$API_READER_USER:$API_READER_PASSWORD" http://localhost:8080/employees
+curl -i -u "$API_READER_USER:$API_READER_PASSWORD" http://localhost:8080/v1/employees
 ```
 ```bash
-curl -i -u "$API_READER_USER:$API_READER_PASSWORD" http://localhost:8080/employees/$ID
+curl -i -u "$API_READER_USER:$API_READER_PASSWORD" http://localhost:8080/v1/employees/$ID
 ```
 ```bash
-curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/employees/search?name=gar'
+curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/v1/employees/search?name=gar'
 ```
 
 El listado y la búsqueda aceptan `page` y `size`. Si omites ambos, recibes todos los resultados. La primera página es la `0`. Si envías solo `page`, el tamaño es 20. Si envías solo `size`, recibes la primera página. El tamaño permitido es de 1 a 100. Un valor inválido devuelve `400 INVALID_PARAMETER`.
 
 ```bash
-curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/employees?page=0&size=20'
-curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/employees/search?name=gar&page=1&size=10'
+curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/v1/employees?page=0&size=20'
+curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/v1/employees/search?name=gar&page=1&size=10'
 ```
 
 Ambas rutas devuelven un arreglo JSON ordenado por ID ascendente. La búsqueda filtra antes de paginar. Una página fuera de los resultados devuelve `200` y `[]`. Para recorrerlos, incrementa `page` hasta recibir menos elementos que `size`. Los cambios en los datos entre peticiones pueden mover elementos entre páginas.
@@ -256,13 +258,13 @@ El `PUT` acepta un solo objeto JSON con campos de actualización conocidos. Los 
 
 ```bash
 curl -i -u "$API_ADMIN_USER:$API_ADMIN_PASSWORD" -X PUT -H 'Content-Type: application/json' \
-  -d '{"jobTitle":"Architect","active":false}' http://localhost:8080/employees/$ID
+  -d '{"jobTitle":"Architect","active":false}' http://localhost:8080/v1/employees/$ID
 ```
 
 **Baja:** responde `204` sin cuerpo; un segundo intento responde `404`.
 
 ```bash
-curl -i -u "$API_ADMIN_USER:$API_ADMIN_PASSWORD" -X DELETE http://localhost:8080/employees/$ID
+curl -i -u "$API_ADMIN_USER:$API_ADMIN_PASSWORD" -X DELETE http://localhost:8080/v1/employees/$ID
 ```
 
 ### Errores
@@ -312,13 +314,13 @@ npx newman@6.2.1 run docs/postman/employee-service.postman_collection.json \
 mvn -B verify
 ```
 
-Son **131 pruebas** con JUnit 5:
+Son **132 pruebas** con JUnit 5:
 
 | Tipo | Pruebas | Qué cubren | Necesita MySQL |
 |---|---|---|---|
 | Unitarias (JUnit 5 y Mockito) | 43 | Reglas del dominio, servicios de escritura y búsqueda, validación previa a persistir, logging, recibos de idempotencia y usuarios | No |
 | Web (`@WebMvcTest`) | 56 | Contrato HTTP de cada endpoint, parámetros de paginación, códigos de estado, validaciones, errores y reglas de seguridad | No |
-| Integración (`@SpringBootTest`, `@DataJpaTest`) | 32 | Flujo completo contra MySQL: alta parcial e idempotente (también con peticiones simultáneas), consultas paginadas, actualización, baja, mapeo JPA, OpenAPI, health checks y HTTP Basic real | Sí |
+| Integración (`@SpringBootTest`, `@DataJpaTest`) | 33 | Flujo completo contra MySQL: alta parcial e idempotente (también con peticiones simultáneas), consultas paginadas, actualización, baja, mapeo JPA, OpenAPI, health checks y HTTP Basic real | Sí |
 
 Las pruebas de integración usan una marca única en `jobTitle` y borran sus datos al terminar, así que pueden correr contra la base de desarrollo. En CI corren contra un MySQL desechable con `JPA_DDL_AUTO=validate`.
 
@@ -334,7 +336,7 @@ Las pruebas de integración usan una marca única en `jobTitle` y borran sus dat
 - **Registro de peticiones:** una línea por petición con método, ruta, status, duración y headers.
 
   ```text
-  INFO [demo-001] ... RequestLoggingFilter : HTTP GET /employees/search -> 200 in 35 ms headers={accept=*/*, authorization=***, ...}
+  INFO [demo-001] ... RequestLoggingFilter : HTTP GET /v1/employees/search -> 200 in 35 ms headers={accept=*/*, authorization=***, ...}
   ```
 
 - **Correlation ID:**
@@ -399,7 +401,7 @@ git log --oneline --graph --first-parent develop
 
 ## Evidencias
 
-Todo el material está en [`docs/evidence/`](docs/evidence/). Las capturas salen del video de demostración, grabado con la versión 1.0.1 y el servicio en local. Por eso muestran 119 pruebas: la paginación llegó después, en la versión 1.1.0.
+Todo el material está en [`docs/evidence/`](docs/evidence/). Las capturas salen del video de demostración, grabado con la versión 1.0.1 y el servicio en local. Por eso muestran 119 pruebas y las rutas sin el prefijo `/v1`: la paginación llegó en la versión 1.1.0 y el prefijo, en la 2.0.0.
 
 ### Video de demostración
 

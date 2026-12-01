@@ -56,7 +56,7 @@ class SecurityWebTest {
 
     @Test
     void shouldRejectAnonymousRequestsWithAJsonError() throws Exception {
-        mvc.perform(get("/employees"))
+        mvc.perform(get("/v1/employees"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string("WWW-Authenticate", startsWith("Basic")))
                 .andExpect(jsonPath("$.error").value("UNAUTHORIZED"));
@@ -66,7 +66,7 @@ class SecurityWebTest {
 
     @Test
     void shouldAddSecurityHeaders() throws Exception {
-        mvc.perform(get("/employees"))
+        mvc.perform(get("/v1/employees"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("X-Frame-Options", "DENY"));
     }
@@ -76,17 +76,17 @@ class SecurityWebTest {
     void shouldLetAReaderRead() throws Exception {
         when(listEmployeesService.execute()).thenReturn(List.of());
 
-        mvc.perform(get("/employees")).andExpect(status().isOk());
+        mvc.perform(get("/v1/employees")).andExpect(status().isOk());
     }
 
     @Test
     @WithMockUser(roles = SecurityConfiguration.READER)
     void shouldForbidAReaderFromWriting() throws Exception {
-        mvc.perform(delete("/employees/{id}", 7))
+        mvc.perform(delete("/v1/employees/{id}", 7))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.error").value("FORBIDDEN"));
 
-        mvc.perform(put("/employees/{id}", 7)
+        mvc.perform(put("/v1/employees/{id}", 7)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"jobTitle\": \"Architect\"}"))
                 .andExpect(status().isForbidden());
@@ -97,7 +97,7 @@ class SecurityWebTest {
     @Test
     @WithMockUser(roles = SecurityConfiguration.ADMIN)
     void shouldLetAnAdminWrite() throws Exception {
-        mvc.perform(delete("/employees/{id}", 7)).andExpect(status().isNoContent());
+        mvc.perform(delete("/v1/employees/{id}", 7)).andExpect(status().isNoContent());
 
         verify(deleteEmployeeService).execute(7L);
     }
