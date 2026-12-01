@@ -3,10 +3,10 @@ package com.employee.employeeservice.controller;
 import com.employee.employeeservice.WithAdminUser;
 import com.employee.employeeservice.application.service.DeleteEmployeeService;
 import com.employee.employeeservice.application.service.GetEmployeeService;
+import com.employee.employeeservice.application.service.IdempotentCreateEmployeeService;
 import com.employee.employeeservice.application.service.ListEmployeesService;
 import com.employee.employeeservice.application.service.SearchEmployeesService;
 import com.employee.employeeservice.application.service.UpdateEmployeeService;
-import com.employee.employeeservice.infrastructure.idempotency.IdempotentEmployeeCreator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -34,7 +34,7 @@ class ApiErrorWebTest {
     private MockMvc mvc;
 
     @MockBean
-    private IdempotentEmployeeCreator creator;
+    private IdempotentCreateEmployeeService creator;
 
     @MockBean
     private DeleteEmployeeService deleteEmployeeService;
