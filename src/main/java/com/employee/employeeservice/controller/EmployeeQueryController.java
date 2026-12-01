@@ -27,7 +27,7 @@ import java.util.Optional;
 
 @Tag(name = "Employees")
 @RestController
-@RequestMapping("/employees")
+@RequestMapping(EmployeeRoutes.V1)
 @RequiredArgsConstructor
 public class EmployeeQueryController {
 

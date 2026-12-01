@@ -18,7 +18,7 @@ class EmployeeListIntegrationTest extends EmployeeBatchHttpSupport {
     void shouldListActiveAndInactiveEmployeesInIdOrder() throws Exception {
         JsonNode created = submit(201, employee("Ana"), employee("Eva").put("active", false));
 
-        String response = mvc.perform(get("/employees"))
+        String response = mvc.perform(get("/v1/employees"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         JsonNode employees = json.readTree(response);
@@ -35,7 +35,7 @@ class EmployeeListIntegrationTest extends EmployeeBatchHttpSupport {
                 created.get(1).path("employee").path("id").asLong()
         );
 
-        mvc.perform(get("/employees").param("page", "1").param("size", "1"))
+        mvc.perform(get("/v1/employees").param("page", "1").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(equalTo(employees.get(1).path("id").asLong()), Long.class));

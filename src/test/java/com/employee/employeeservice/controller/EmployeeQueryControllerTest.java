@@ -13,7 +13,7 @@ class EmployeeQueryControllerTest extends EmployeeBatchHttpSupport {
     void shouldFindAnEmployeeByTheIdReturnedFromCreation() throws Exception {
         long id = submit(201, employee("Ana")).get(0).get("employee").get("id").asLong();
 
-        mvc.perform(get("/employees/{id}", id))
+        mvc.perform(get("/v1/employees/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(equalTo(id), Long.class))
                 .andExpect(jsonPath("$.firstName").value("Ana"))
@@ -26,7 +26,7 @@ class EmployeeQueryControllerTest extends EmployeeBatchHttpSupport {
         long id = submit(201, employee("Eva")).get(0).get("employee").get("id").asLong();
         jdbc.update("DELETE FROM employees WHERE id = ? AND job_title = ?", id, job);
 
-        mvc.perform(get("/employees/{id}", id))
+        mvc.perform(get("/v1/employees/{id}", id))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("EMPLOYEE_NOT_FOUND"));
     }

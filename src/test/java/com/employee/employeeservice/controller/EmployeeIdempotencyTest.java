@@ -76,7 +76,7 @@ class EmployeeIdempotencyTest extends EmployeeBatchHttpSupport {
         var ana = employee("Ana").put("requestId", keyA);
         var original = submit(201, ana).get(0).get("employee");
         long originalId = original.get("id").asLong();
-        mvc.perform(delete("/employees/{id}", originalId)).andExpect(status().isNoContent());
+        mvc.perform(delete("/v1/employees/{id}", originalId)).andExpect(status().isNoContent());
         assertThat(submit(200, ana).get(0).get("employee")).isEqualTo(original);
         assertThat(employeeCount()).isZero();
 
@@ -101,7 +101,7 @@ class EmployeeIdempotencyTest extends EmployeeBatchHttpSupport {
             var batch = json.createObjectNode();
             batch.putArray("employees").add(employee("Ana").put("requestId", keyA));
             var result = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
-                            .post("/employees").contentType("application/json").content(json.writeValueAsBytes(batch))
+                            .post("/v1/employees").contentType("application/json").content(json.writeValueAsBytes(batch))
                             .with(user("admin").roles(SecurityConfiguration.ADMIN)))
                     .andReturn().getResponse();
             assertThat(result.getStatus()).isIn(200, 201);

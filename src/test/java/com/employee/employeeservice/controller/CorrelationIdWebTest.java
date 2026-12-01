@@ -38,7 +38,7 @@ class CorrelationIdWebTest {
     void shouldReturnTheCorrelationIdOnEveryResponse() throws Exception {
         when(listEmployeesService.execute()).thenReturn(List.of());
 
-        mvc.perform(get("/employees").header(RequestLoggingFilter.CORRELATION_ID_HEADER, "trace-42"))
+        mvc.perform(get("/v1/employees").header(RequestLoggingFilter.CORRELATION_ID_HEADER, "trace-42"))
                 .andExpect(status().isOk())
                 .andExpect(header().string(RequestLoggingFilter.CORRELATION_ID_HEADER, "trace-42"));
     }

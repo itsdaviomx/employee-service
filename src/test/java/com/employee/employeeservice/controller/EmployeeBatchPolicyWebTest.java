@@ -127,7 +127,7 @@ class EmployeeBatchPolicyWebTest {
     @Test
     void returns409WhenTheUpdateCannotAcquireItsLock() throws Exception {
         when(updateService.execute(anyLong(), any())).thenThrow(new CannotAcquireLockException("timeout"));
-        mvc.perform(put("/employees/7").contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
+        mvc.perform(put("/v1/employees/7").contentType(MediaType.APPLICATION_JSON).content("{\"active\":false}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.error").value("CONCURRENT_MODIFICATION"));
     }
@@ -137,6 +137,6 @@ class EmployeeBatchPolicyWebTest {
     }
 
     private ResultActions send(String body) throws Exception {
-        return mvc.perform(post("/employees").contentType(MediaType.APPLICATION_JSON).content(body));
+        return mvc.perform(post("/v1/employees").contentType(MediaType.APPLICATION_JSON).content(body));
     }
 }

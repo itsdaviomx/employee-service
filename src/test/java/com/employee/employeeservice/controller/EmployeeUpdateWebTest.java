@@ -109,7 +109,7 @@ class EmployeeUpdateWebTest {
     }
 
     private ResultActions update(long id, String body) throws Exception {
-        return mvc.perform(put("/employees/{id}", id)
+        return mvc.perform(put("/v1/employees/{id}", id)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(body));
     }

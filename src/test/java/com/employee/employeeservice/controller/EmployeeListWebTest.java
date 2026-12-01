@@ -43,7 +43,7 @@ class EmployeeListWebTest {
     void shouldReturnAnEmptyArrayWhenThereAreNoEmployees() throws Exception {
         when(listEmployeesService.execute()).thenReturn(List.of());
 
-        mvc.perform(get("/employees"))
+        mvc.perform(get("/v1/employees"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]", true));
         verify(listEmployeesService).execute();
@@ -52,7 +52,7 @@ class EmployeeListWebTest {
     @ParameterizedTest
     @CsvSource({"page,2,2,20", "size,100,0,100"})
     void shouldDefaultOnlyTheMissingPaginationParameter(String field, String value, int page, int size) throws Exception {
-        mvc.perform(get("/employees").param(field, value))
+        mvc.perform(get("/v1/employees").param(field, value))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]", true));
         verify(listEmployeesService).execute(new EmployeePage(page, size));
@@ -72,11 +72,11 @@ class EmployeeListWebTest {
     })
     void shouldRejectInvalidPaginationBeforeQueryingEitherEndpoint(String field, String value, String message)
             throws Exception {
-        mvc.perform(get("/employees").param(field, value))
+        mvc.perform(get("/v1/employees").param(field, value))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
                 .andExpect(jsonPath("$.message").value(message));
-        mvc.perform(get("/employees/search").param("name", "ana").param(field, value))
+        mvc.perform(get("/v1/employees/search").param("name", "ana").param(field, value))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("INVALID_PARAMETER"))
                 .andExpect(jsonPath("$.message").value(message));
