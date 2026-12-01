@@ -244,6 +244,48 @@
           }
         },
         {
+          "name": "List one employee per page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns exactly one employee', () => pm.expect(pm.response.json()).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/employees?page=0&size=1",
+            "description": "The first page with size 1. The run created employees, so the page is never empty."
+          }
+        },
+        {
+          "name": "List with an invalid page size",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Error code is INVALID_PARAMETER', () => pm.expect(pm.response.json().error).to.eql('INVALID_PARAMETER'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/employees?size=101",
+            "description": "The page size must be between 1 and 100."
+          }
+        },
+        {
           "name": "Get employee by ID",
           "event": [
             {
@@ -306,6 +348,27 @@
             "header": [],
             "url": "{{baseUrl}}/employees/search?name=POSTM",
             "description": "Matches 'Postman' in the paternal last name, ignoring case."
+          }
+        },
+        {
+          "name": "Search past the last page",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('A page past the results is empty', () => pm.expect(pm.response.json()).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/employees/search?name=POSTM&page=100000&size=100",
+            "description": "Pagination applies after the name filter, so a page past the matches returns an empty array."
           }
         },
         {

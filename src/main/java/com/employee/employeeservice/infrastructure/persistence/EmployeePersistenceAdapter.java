@@ -1,9 +1,11 @@
 package com.employee.employeeservice.infrastructure.persistence;
 
+import com.employee.employeeservice.application.port.in.EmployeePage;
 import com.employee.employeeservice.application.port.out.EmployeeRepository;
 import com.employee.employeeservice.domain.model.Employee;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,16 +49,27 @@ public class EmployeePersistenceAdapter implements EmployeeRepository {
 
     @Override
     public List<Employee> findAll() {
-        return jpaRepository.findAll(Sort.by("id").ascending()).stream()
-                .map(this::toDomain)
-                .toList();
+        return toEmployees(jpaRepository.findAllByOrderByIdAsc(Pageable.unpaged()));
+    }
+
+    @Override
+    public List<Employee> findAll(EmployeePage page) {
+        return toEmployees(jpaRepository.findAllByOrderByIdAsc(PageRequest.of(page.number(), page.size())));
     }
 
     @Override
     public List<Employee> searchByName(String name) {
-        return jpaRepository.searchByNamePattern(containsPattern(name)).stream()
-                .map(this::toDomain)
-                .toList();
+        return toEmployees(jpaRepository.searchByNamePattern(containsPattern(name), Pageable.unpaged()));
+    }
+
+    @Override
+    public List<Employee> searchByName(String name, EmployeePage page) {
+        PageRequest request = PageRequest.of(page.number(), page.size());
+        return toEmployees(jpaRepository.searchByNamePattern(containsPattern(name), request));
+    }
+
+    private List<Employee> toEmployees(List<EmployeeEntity> entities) {
+        return entities.stream().map(this::toDomain).toList();
     }
 
     @Override

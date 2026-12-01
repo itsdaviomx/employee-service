@@ -1,5 +1,6 @@
 package com.employee.employeeservice.application.port.out;
 
+import com.employee.employeeservice.application.port.in.EmployeePage;
 import com.employee.employeeservice.domain.model.Employee;
 
 import java.util.List;
@@ -17,7 +18,11 @@ public interface EmployeeRepository {
 
     List<Employee> findAll();
 
+    List<Employee> findAll(EmployeePage page);
+
     List<Employee> searchByName(String name);
+
+    List<Employee> searchByName(String name, EmployeePage page);
 
     boolean deleteById(long id);
 }

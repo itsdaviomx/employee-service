@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasKey;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -38,7 +39,10 @@ class OpenApiDocumentationTest {
                 .andExpect(jsonPath("$.paths['/employees/{id}']", hasKey("get")))
                 .andExpect(jsonPath("$.paths['/employees/{id}']", hasKey("put")))
                 .andExpect(jsonPath("$.paths['/employees/{id}']", hasKey("delete")))
-                .andExpect(jsonPath("$.paths['/employees/search'].get.parameters[0].name").value("name"));
+                .andExpect(jsonPath("$.paths['/employees'].get.parameters[*].name",
+                        containsInAnyOrder("page", "size")))
+                .andExpect(jsonPath("$.paths['/employees/search'].get.parameters[*].name",
+                        containsInAnyOrder("name", "page", "size")));
     }
 
     @Test

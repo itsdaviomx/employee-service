@@ -1,6 +1,7 @@
 package com.employee.employeeservice.controller;
 
 import com.employee.employeeservice.application.exception.EmployeeNotFoundException;
+import com.employee.employeeservice.application.exception.InvalidPaginationException;
 import com.employee.employeeservice.application.exception.InvalidSearchTermException;
 import com.employee.employeeservice.domain.exception.InvalidEmployeeException;
 import com.employee.employeeservice.dto.ErrorResponse;
@@ -64,6 +65,12 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public ErrorResponse invalidSearchTerm(InvalidSearchTermException exception) {
         return new ErrorResponse(INVALID_SEARCH_TERM, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidPaginationException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ErrorResponse invalidPagination(InvalidPaginationException exception) {
+        return new ErrorResponse(INVALID_PARAMETER, exception.getMessage());
     }
 
     @ExceptionHandler(BatchBodyAdvice.PayloadTooLarge.class)
