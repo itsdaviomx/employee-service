@@ -72,10 +72,10 @@ flowchart LR
 src/main/java/com/employee/employeeservice
 ├── domain/            Employee (inmutable, calcula la edad y valida sus reglas), InvalidEmployeeException
 ├── application/
-│   ├── port/in/       Comandos de entrada: CreateEmployeeCommand, UpdateEmployeeCommand
+│   ├── port/in/       Datos de entrada: CreateEmployeeCommand, UpdateEmployeeCommand y EmployeePage (página solicitada)
 │   ├── port/out/      EmployeeRepository: el puerto que la aplicación necesita
 │   ├── service/       Un servicio por caso de uso
-│   └── exception/     EmployeeNotFoundException, InvalidSearchTermException
+│   └── exception/     EmployeeNotFoundException, InvalidSearchTermException, InvalidPaginationException
 ├── controller/        Adaptadores REST y traducción de excepciones a HTTP
 ├── dto/               Contrato JSON (requests, responses y errores)
 ├── infrastructure/
@@ -399,7 +399,7 @@ git log --oneline --graph --first-parent develop
 
 ## Evidencias
 
-Todo el material está en [`docs/evidence/`](docs/evidence/). Las capturas salen del video de demostración, grabado sobre la rama `develop` con el servicio en local.
+Todo el material está en [`docs/evidence/`](docs/evidence/). Las capturas salen del video de demostración, grabado con la versión 1.0.1 y el servicio en local. Por eso muestran 119 pruebas: la paginación llegó después, en la versión 1.1.0.
 
 ### Video de demostración
 
