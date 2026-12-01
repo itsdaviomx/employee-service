@@ -2,8 +2,9 @@ package com.employee.employeeservice.controller;
 
 import com.employee.employeeservice.WithAdminUser;
 import com.employee.employeeservice.application.service.DeleteEmployeeService;
+import com.employee.employeeservice.application.service.IdempotentCreateEmployeeService;
 import com.employee.employeeservice.application.service.UpdateEmployeeService;
-import com.employee.employeeservice.infrastructure.idempotency.IdempotentEmployeeCreator;
+import com.employee.employeeservice.domain.model.Employee;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -18,6 +19,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.CannotCreateTransactionException;
 
 import java.sql.SQLTransientConnectionException;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -45,16 +48,18 @@ class EmployeeBatchPolicyWebTest {
             {"firstName":"Ana","paternalLastName":"Ruiz","sex":"F","birthDate":"01-01-2000",
              "jobTitle":"Engineer","active":true}
             """;
-    private static final IdempotentEmployeeCreator.Outcome CREATED = new IdempotentEmployeeCreator.Outcome(null, false);
+    private static final IdempotentCreateEmployeeService.Outcome CREATED = new IdempotentCreateEmployeeService.Outcome(
+            new Employee(7L, "Ana", null, "Ruiz", null, "F", LocalDate.of(1995, 3, 14), "Engineer",
+                    LocalDateTime.of(2026, 1, 15, 10, 30), true), false);
 
     @Autowired private MockMvc mvc;
-    @MockBean private IdempotentEmployeeCreator creator;
+    @MockBean private IdempotentCreateEmployeeService creator;
     @MockBean private DeleteEmployeeService deleteService;
     @MockBean private UpdateEmployeeService updateService;
 
     @Test
     void anOutageStopsTheBatchAndReturns503WhenNothingWasCreated() throws Exception {
-        when(creator.create(isNull(), any())).thenThrow(new CannotCreateTransactionException(
+        when(creator.execute(isNull(), any())).thenThrow(new CannotCreateTransactionException(
                 "transaction unavailable", new SQLTransientConnectionException("connection pool timed out")));
         send(batch(3)).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$[0].status").value("PERSISTENCE_ERROR"))
@@ -62,23 +67,23 @@ class EmployeeBatchPolicyWebTest {
                 .andExpect(jsonPath("$[2].status").value("NOT_ATTEMPTED"))
                 .andExpect(jsonPath("$[2].position").value(3));
         // Only the first item waited for the outage.
-        verify(creator, times(1)).create(isNull(), any());
+        verify(creator, times(1)).execute(isNull(), any());
     }
 
     @Test
     void anOutageAfterACreationKeepsTheCreatedItemAndReturns200() throws Exception {
-        when(creator.create(isNull(), any())).thenReturn(CREATED)
+        when(creator.execute(isNull(), any())).thenReturn(CREATED)
                 .thenThrow(new CannotGetJdbcConnectionException("offline"));
         send(batch(3)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("CREATED"))
                 .andExpect(jsonPath("$[1].status").value("PERSISTENCE_ERROR"))
                 .andExpect(jsonPath("$[2].status").value("NOT_ATTEMPTED"));
-        verify(creator, times(2)).create(isNull(), any());
+        verify(creator, times(2)).execute(isNull(), any());
     }
 
     @Test
     void itemsAfterAnOutageAreStillValidated() throws Exception {
-        when(creator.create(isNull(), any())).thenThrow(new CannotGetJdbcConnectionException("offline"));
+        when(creator.execute(isNull(), any())).thenThrow(new CannotGetJdbcConnectionException("offline"));
         send("{\"employees\":[" + EMPLOYEE + "," + INVALID_EMPLOYEE + "," + EMPLOYEE + "]}")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("PERSISTENCE_ERROR"))
@@ -88,12 +93,12 @@ class EmployeeBatchPolicyWebTest {
 
     @Test
     void otherPersistenceFailuresDoNotStopTheBatch() throws Exception {
-        when(creator.create(isNull(), any())).thenThrow(new DataIntegrityViolationException("constraint"))
+        when(creator.execute(isNull(), any())).thenThrow(new DataIntegrityViolationException("constraint"))
                 .thenReturn(CREATED);
         send(batch(2)).andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("PERSISTENCE_ERROR"))
                 .andExpect(jsonPath("$[1].status").value("CREATED"));
-        verify(creator, times(2)).create(isNull(), any());
+        verify(creator, times(2)).execute(isNull(), any());
     }
 
     @Test
@@ -101,7 +106,7 @@ class EmployeeBatchPolicyWebTest {
         send(batch(101)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("VALIDATION_FAILED"));
         verifyNoInteractions(creator);
-        when(creator.create(isNull(), any())).thenReturn(CREATED);
+        when(creator.execute(isNull(), any())).thenReturn(CREATED);
         send(batch(100)).andExpect(status().isCreated())
                 .andExpect(jsonPath("$[99].status").value("CREATED"));
     }
@@ -113,7 +118,7 @@ class EmployeeBatchPolicyWebTest {
         send(atLimit + " ").andExpect(status().isPayloadTooLarge())
                 .andExpect(jsonPath("$.error").value("PAYLOAD_TOO_LARGE"));
         verifyNoInteractions(creator);
-        when(creator.create(isNull(), any())).thenReturn(CREATED);
+        when(creator.execute(isNull(), any())).thenReturn(CREATED);
         send(atLimit).andExpect(status().isCreated());
     }
 

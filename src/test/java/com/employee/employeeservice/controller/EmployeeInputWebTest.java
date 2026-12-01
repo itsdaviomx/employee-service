@@ -2,10 +2,9 @@ package com.employee.employeeservice.controller;
 
 import com.employee.employeeservice.WithAdminUser;
 import com.employee.employeeservice.application.service.DeleteEmployeeService;
+import com.employee.employeeservice.application.service.IdempotentCreateEmployeeService;
 import com.employee.employeeservice.application.service.UpdateEmployeeService;
 import com.employee.employeeservice.domain.model.Employee;
-import com.employee.employeeservice.dto.EmployeeResponse;
-import com.employee.employeeservice.infrastructure.idempotency.IdempotentEmployeeCreator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,7 +39,7 @@ class EmployeeInputWebTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper json;
-    @MockBean private IdempotentEmployeeCreator creator;
+    @MockBean private IdempotentCreateEmployeeService creator;
     @MockBean private DeleteEmployeeService deleteService;
     @MockBean private UpdateEmployeeService updateService;
 
@@ -48,8 +47,8 @@ class EmployeeInputWebTest {
     void configureServices() {
         Employee employee = new Employee(7L, "Ana", null, "Garcia", null, "F",
                 LocalDate.of(2024, 2, 29), "Developer", LocalDateTime.of(2025, 2, 1, 10, 0), true);
-        when(creator.create(isNull(), any())).thenReturn(
-                new IdempotentEmployeeCreator.Outcome(EmployeeResponse.from(employee), false));
+        when(creator.execute(isNull(), any())).thenReturn(
+                new IdempotentCreateEmployeeService.Outcome(employee, false));
         when(updateService.execute(eq(7L), any())).thenReturn(employee);
     }
 
@@ -61,7 +60,7 @@ class EmployeeInputWebTest {
                 .andExpect(jsonPath("$[0].status").value("INVALID"))
                 .andExpect(jsonPath("$[1].status").value("INVALID"))
                 .andExpect(jsonPath("$[2].status").value("CREATED"));
-        verify(creator).create(isNull(), any());
+        verify(creator).execute(isNull(), any());
 
         update(json.createObjectNode().put("birthDate", "29-02-2023"))
                 .andExpect(status().isBadRequest())
@@ -82,7 +81,7 @@ class EmployeeInputWebTest {
                 .andExpect(jsonPath("$[0].status").value("INVALID"))
                 .andExpect(jsonPath("$[0].error", containsString(field)))
                 .andExpect(jsonPath("$[1].status").value("CREATED"));
-        verify(creator).create(isNull(), any());
+        verify(creator).execute(isNull(), any());
 
         update(json.createObjectNode().put(field, overLimit))
                 .andExpect(status().isBadRequest())
@@ -115,7 +114,7 @@ class EmployeeInputWebTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].status").value("INVALID"))
                 .andExpect(jsonPath("$[1].status").value("CREATED"));
-        verify(creator).create(isNull(), any());
+        verify(creator).execute(isNull(), any());
         update(invalidFields).andExpect(status().isBadRequest());
         verifyNoInteractions(updateService);
     }
