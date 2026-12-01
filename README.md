@@ -26,9 +26,9 @@ Microservicio REST para gestionar empleados: alta individual o por lotes, consul
 
 | Método | Ruta | Descripción | Rol | Respuestas |
 |---|---|---|---|---|
-| `GET` | `/employees` | Todos los empleados, activos e inactivos, ordenados por ID | `READER` o `ADMIN` | `200` |
+| `GET` | `/employees` | Lista de empleados activos e inactivos, ordenados por ID, con paginación opcional | `READER` o `ADMIN` | `200`, `400` |
 | `GET` | `/employees/{id}` | Detalle de un empleado | `READER` o `ADMIN` | `200`, `400`, `404` |
-| `GET` | `/employees/search?name={name}` | Búsqueda parcial en cualquiera de los cuatro campos de nombre, sin distinguir mayúsculas | `READER` o `ADMIN` | `200`, `400` |
+| `GET` | `/employees/search?name={name}` | Búsqueda parcial en los cuatro campos de nombre, sin distinguir mayúsculas, con paginación opcional | `READER` o `ADMIN` | `200`, `400` |
 | `POST` | `/employees` | Alta de uno o varios empleados en una misma petición | `ADMIN` | `201`, `200`, `400`, `406`, `413`, `503` |
 | `PUT` | `/employees/{id}` | Actualiza todos o algunos campos | `ADMIN` | `200`, `400`, `404`, `406`, `409` |
 | `DELETE` | `/employees/{id}` | Elimina un empleado | `ADMIN` | `204`, `400`, `404`, `409` |
@@ -72,10 +72,10 @@ flowchart LR
 src/main/java/com/employee/employeeservice
 ├── domain/            Employee (inmutable, calcula la edad y valida sus reglas), InvalidEmployeeException
 ├── application/
-│   ├── port/in/       Comandos de entrada: CreateEmployeeCommand, UpdateEmployeeCommand
+│   ├── port/in/       Datos de entrada: CreateEmployeeCommand, UpdateEmployeeCommand y EmployeePage (página solicitada)
 │   ├── port/out/      EmployeeRepository: el puerto que la aplicación necesita
 │   ├── service/       Un servicio por caso de uso
-│   └── exception/     EmployeeNotFoundException, InvalidSearchTermException
+│   └── exception/     EmployeeNotFoundException, InvalidSearchTermException, InvalidPaginationException
 ├── controller/        Adaptadores REST y traducción de excepciones a HTTP
 ├── dto/               Contrato JSON (requests, responses y errores)
 ├── infrastructure/
@@ -93,7 +93,7 @@ src/main/java/com/employee/employeeservice
   - los errores se traducen en un solo `@RestControllerAdvice`.
 - **O (abierto/cerrado):** un caso de uso nuevo es un servicio nuevo y un `@Bean`, sin tocar los existentes.
 - **L (sustitución de Liskov):** cualquier implementación del puerto sirve. Las pruebas de los servicios usan un mock de Mockito en lugar del adaptador JPA.
-- **I (segregación de interfaces):** el puerto expone solo las seis operaciones que la aplicación usa, no las decenas de métodos de `JpaRepository`. `SpringDataEmployeeRepository` queda encerrado en el adaptador.
+- **I (segregación de interfaces):** el puerto expone las operaciones que necesita la aplicación, incluidas las consultas paginadas. `SpringDataEmployeeRepository` queda dentro del adaptador.
 - **D (inversión de dependencias):** los servicios reciben `EmployeeRepository` por constructor. `EmployeeConfiguration` los ensambla, así que no llevan anotaciones de Spring.
 
 ## Requisitos
@@ -167,7 +167,7 @@ En bases creadas con la versión anterior, la purga funciona con la tabla existe
 mvn -B verify
 ```
 ```bash
-java -jar target/employee-service-1.0.1.jar
+java -jar target/employee-service-1.1.0.jar
 ```
 
 El servicio queda en `http://localhost:8080`. Desde IntelliJ también se puede ejecutar `EmployeeServiceApplication`, que lee el mismo `.env`.
@@ -243,6 +243,15 @@ curl -i -u "$API_READER_USER:$API_READER_PASSWORD" http://localhost:8080/employe
 curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/employees/search?name=gar'
 ```
 
+El listado y la búsqueda aceptan `page` y `size`. Si omites ambos, recibes todos los resultados. La primera página es la `0`. Si envías solo `page`, el tamaño es 20. Si envías solo `size`, recibes la primera página. El tamaño permitido es de 1 a 100. Un valor inválido devuelve `400 INVALID_PARAMETER`.
+
+```bash
+curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/employees?page=0&size=20'
+curl -i -u "$API_READER_USER:$API_READER_PASSWORD" 'http://localhost:8080/employees/search?name=gar&page=1&size=10'
+```
+
+Ambas rutas devuelven un arreglo JSON ordenado por ID ascendente. La búsqueda filtra antes de paginar. Una página fuera de los resultados devuelve `200` y `[]`. Para recorrerlos, incrementa `page` hasta recibir menos elementos que `size`. Los cambios en los datos entre peticiones pueden mover elementos entre páginas.
+
 El `PUT` acepta un solo objeto JSON con campos de actualización conocidos. Los campos omitidos o `null` conservan su valor. Una propiedad desconocida o contenido después del objeto produce `400` antes de guardar.
 
 ```bash
@@ -269,7 +278,7 @@ Todos los errores tienen el mismo formato:
 | `400` | `VALIDATION_FAILED` | Un campo no cumple sus reglas, o la cantidad de empleados está fuera del intervalo de 1 a 100 |
 | `400` | `MALFORMED_REQUEST` | JSON ilegible o fecha que no usa `dd-MM-yyyy` |
 | `400` | `INVALID_EMPLOYEE` | Regla de dominio, como una edad que no coincide con la fecha de nacimiento |
-| `400` | `INVALID_PARAMETER` | ID no numérico |
+| `400` | `INVALID_PARAMETER` | ID no numérico o parámetros de paginación inválidos |
 | `400` | `MISSING_PARAMETER` / `INVALID_SEARCH_TERM` | Búsqueda sin `name`, en blanco o de más de 100 caracteres |
 | `401` | `UNAUTHORIZED` | Sin credenciales o con credenciales incorrectas |
 | `403` | `FORBIDDEN` | El rol no permite la operación |
@@ -288,7 +297,7 @@ En el alta por lotes, los errores de cada elemento van dentro de su resultado y 
 - **Swagger UI:** http://localhost:8080/swagger-ui.html. El botón **Authorize** acepta las credenciales de HTTP Basic.
 - **Contrato OpenAPI 3:** http://localhost:8080/v3/api-docs.
 - **Colección de Postman:** [docs/postman/employee-service.postman_collection.json](docs/postman/employee-service.postman_collection.json).
-  - **Contenido:** 25 peticiones con 55 aserciones, en 6 carpetas que se ejecutan en orden: health, alta, consulta, actualización, seguridad y limpieza. La última carpeta elimina los empleados creados por esa corrida y comprueba los casos de ID ausente con un ID recién eliminado.
+  - **Contenido:** 28 peticiones con 61 aserciones, en 6 carpetas que se ejecutan en orden: health, alta, consulta, actualización, seguridad y limpieza. La última carpeta elimina los empleados creados por esa corrida y comprueba los casos de ID ausente con un ID recién eliminado.
   - **Contraseñas:** captúralas en *Current value* de las variables `adminPassword` y `readerPassword`; la colección no las guarda.
   - **Ejecución desde la terminal:**
 
@@ -303,13 +312,13 @@ npx newman@6.2.1 run docs/postman/employee-service.postman_collection.json \
 mvn -B verify
 ```
 
-Son **119 pruebas** con JUnit 5:
+Son **131 pruebas** con JUnit 5:
 
 | Tipo | Pruebas | Qué cubren | Necesita MySQL |
 |---|---|---|---|
 | Unitarias (JUnit 5 y Mockito) | 43 | Reglas del dominio, servicios de escritura y búsqueda, validación previa a persistir, logging, recibos de idempotencia y usuarios | No |
-| Web (`@WebMvcTest`) | 45 | Contrato HTTP de cada endpoint, códigos de estado, validaciones, errores y reglas de seguridad | No |
-| Integración (`@SpringBootTest`, `@DataJpaTest`) | 31 | Flujo completo contra MySQL: alta parcial e idempotente (también con peticiones simultáneas), búsqueda, actualización, baja, mapeo JPA, OpenAPI, health checks y HTTP Basic real | Sí |
+| Web (`@WebMvcTest`) | 56 | Contrato HTTP de cada endpoint, parámetros de paginación, códigos de estado, validaciones, errores y reglas de seguridad | No |
+| Integración (`@SpringBootTest`, `@DataJpaTest`) | 32 | Flujo completo contra MySQL: alta parcial e idempotente (también con peticiones simultáneas), consultas paginadas, actualización, baja, mapeo JPA, OpenAPI, health checks y HTTP Basic real | Sí |
 
 Las pruebas de integración usan una marca única en `jobTitle` y borran sus datos al terminar, así que pueden correr contra la base de desarrollo. En CI corren contra un MySQL desechable con `JPA_DDL_AUTO=validate`.
 
@@ -390,7 +399,7 @@ git log --oneline --graph --first-parent develop
 
 ## Evidencias
 
-Todo el material está en [`docs/evidence/`](docs/evidence/). Las capturas salen del video de demostración, grabado sobre la rama `develop` con el servicio en local.
+Todo el material está en [`docs/evidence/`](docs/evidence/). Las capturas salen del video de demostración, grabado con la versión 1.0.1 y el servicio en local. Por eso muestran 119 pruebas: la paginación llegó después, en la versión 1.1.0.
 
 ### Video de demostración
 

@@ -7,7 +7,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class EmployeeListIntegrationTest extends EmployeeBatchHttpSupport {
@@ -32,5 +34,10 @@ class EmployeeListIntegrationTest extends EmployeeBatchHttpSupport {
                 created.get(0).path("employee").path("id").asLong(),
                 created.get(1).path("employee").path("id").asLong()
         );
+
+        mvc.perform(get("/employees").param("page", "1").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(equalTo(employees.get(1).path("id").asLong()), Long.class));
     }
 }

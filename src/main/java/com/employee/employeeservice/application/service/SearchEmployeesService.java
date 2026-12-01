@@ -1,6 +1,7 @@
 package com.employee.employeeservice.application.service;
 
 import com.employee.employeeservice.application.exception.InvalidSearchTermException;
+import com.employee.employeeservice.application.port.in.EmployeePage;
 import com.employee.employeeservice.application.port.out.EmployeeRepository;
 import com.employee.employeeservice.domain.model.Employee;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,14 @@ public class SearchEmployeesService {
     private final EmployeeRepository employeeRepository;
 
     public List<Employee> execute(String name) {
+        return employeeRepository.searchByName(validatedTerm(name));
+    }
+
+    public List<Employee> execute(String name, EmployeePage page) {
+        return employeeRepository.searchByName(validatedTerm(name), page);
+    }
+
+    private static String validatedTerm(String name) {
         String term = Optional.ofNullable(name)
                 .map(String::strip)
                 .filter(Predicate.not(String::isEmpty))
@@ -28,6 +37,6 @@ public class SearchEmployeesService {
             );
         }
 
-        return employeeRepository.searchByName(term);
+        return term;
     }
 }

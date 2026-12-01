@@ -1,5 +1,6 @@
 package com.employee.employeeservice.infrastructure.persistence;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
@@ -18,6 +19,8 @@ public interface SpringDataEmployeeRepository
     @Query("SELECT e FROM EmployeeEntity e WHERE e.id = :id")
     Optional<EmployeeEntity> findByIdForUpdate(@Param("id") long id);
 
+    List<EmployeeEntity> findAllByOrderByIdAsc(Pageable pageable);
+
     @Query("""
             SELECT e FROM EmployeeEntity e
             WHERE LOWER(e.firstName) LIKE :pattern ESCAPE '!'
@@ -26,7 +29,7 @@ public interface SpringDataEmployeeRepository
                OR LOWER(e.maternalLastName) LIKE :pattern ESCAPE '!'
             ORDER BY e.id ASC
             """)
-    List<EmployeeEntity> searchByNamePattern(@Param("pattern") String pattern);
+    List<EmployeeEntity> searchByNamePattern(@Param("pattern") String pattern, Pageable pageable);
 
     @Transactional
     @Modifying(flushAutomatically = true, clearAutomatically = true)
